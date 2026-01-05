@@ -1,0 +1,1225 @@
+import React, { useState } from 'react';
+import { Shield, Lock, CheckCircle, AlertTriangle, XCircle, FileText, Database, Cpu, HardDrive, Eye, Download, Settings, ChevronRight, ChevronDown, Activity, Zap, TrendingUp, BarChart3, FileCheck, Clock, Server, Info } from 'lucide-react';
+
+const SecurityAuditUI = () => {
+  const [currentView, setCurrentView] = useState('dashboard');
+  const [selectedFinding, setSelectedFinding] = useState(null);
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [businessContext, setBusinessContext] = useState({
+    industry: '',
+    orgType: '',
+    compliance: []
+  });
+
+  // Mock data
+  const auditData = {
+    lastAudit: '2026-01-02 14:23:45 UTC',
+    totalFindings: 47,
+    critical: 8,
+    high: 15,
+    medium: 18,
+    low: 6,
+    filesProcessed: 12,
+    identifiersRemoved: 234,
+    analysisTime: '4m 32s'
+  };
+
+  const findings = [
+    {
+      id: 'VULN-2026-001',
+      severity: 'critical',
+      title: 'SQL Injection in User Authentication Module',
+      asset: 'auth_controller_[REDACTED].py',
+      score: 9.8,
+      category: 'Injection Attack',
+      evidence: 'Line 127: Direct string concatenation in SQL query',
+      sourceFile: 'user_management.log',
+      objectId: 'OBJ-45A2',
+      recommendation: 'Implement parameterized queries and input validation'
+    },
+    {
+      id: 'VULN-2026-002',
+      severity: 'critical',
+      title: 'Exposed API Keys in Configuration Files',
+      asset: 'config_[REDACTED].json',
+      score: 9.2,
+      category: 'Credential Exposure',
+      evidence: 'Hardcoded credentials detected in plaintext',
+      sourceFile: 'deployment_configs.zip',
+      objectId: 'OBJ-12B7',
+      recommendation: 'Migrate to secure vault-based credential management'
+    },
+    {
+      id: 'VULN-2026-003',
+      severity: 'high',
+      title: 'Insufficient Access Control on Financial Data',
+      asset: 'payment_api_[REDACTED].js',
+      score: 8.4,
+      category: 'Authorization Flaw',
+      evidence: 'Missing role validation in transaction endpoints',
+      sourceFile: 'api_logs_q4.json',
+      objectId: 'OBJ-89C3',
+      recommendation: 'Implement RBAC with least privilege principle'
+    },
+    {
+      id: 'VULN-2026-004',
+      severity: 'high',
+      title: 'Unencrypted Sensitive Data Transmission',
+      asset: 'data_sync_[REDACTED].py',
+      score: 8.1,
+      category: 'Data Protection',
+      evidence: 'PII transmitted over HTTP without TLS',
+      sourceFile: 'network_traffic.pcap',
+      objectId: 'OBJ-56D8',
+      recommendation: 'Enforce TLS 1.3 for all data in transit'
+    },
+    {
+      id: 'VULN-2026-005',
+      severity: 'medium',
+      title: 'Outdated Cryptographic Library',
+      asset: 'crypto_utils_[REDACTED].c',
+      score: 6.7,
+      category: 'Vulnerable Component',
+      evidence: 'OpenSSL 1.0.2 with known CVEs detected',
+      sourceFile: 'dependency_scan.json',
+      objectId: 'OBJ-23E1',
+      recommendation: 'Update to OpenSSL 3.0+ and audit usage'
+    },
+    {
+      id: 'VULN-2026-006',
+      severity: 'medium',
+      title: 'Insufficient Logging of Security Events',
+      asset: 'audit_logger_[REDACTED].java',
+      score: 5.9,
+      category: 'Detection Gap',
+      evidence: 'Failed login attempts not logged',
+      sourceFile: 'security_review.pdf',
+      objectId: 'OBJ-78F4',
+      recommendation: 'Implement comprehensive security event logging'
+    }
+  ];
+
+  const whiteningReport = {
+    identifiersRemoved: {
+      'IP Addresses': 45,
+      'Email Addresses': 38,
+      'Usernames': 67,
+      'API Keys': 12,
+      'Session Tokens': 28,
+      'Database Names': 19,
+      'Server Hostnames': 25
+    },
+    structuresRetained: {
+      'Access Patterns': 'Preserved',
+      'Error Sequences': 'Preserved',
+      'Vulnerability Indicators': 'Preserved',
+      'Attack Vectors': 'Preserved',
+      'Configuration Relationships': 'Preserved'
+    },
+    confidenceScore: 98.7
+  };
+
+  const SeverityBadge = ({ severity }) => {
+    const colors = {
+      critical: 'bg-red-900 text-red-100 border-red-700',
+      high: 'bg-orange-900 text-orange-100 border-orange-700',
+      medium: 'bg-yellow-900 text-yellow-100 border-yellow-700',
+      low: 'bg-blue-900 text-blue-100 border-blue-700'
+    };
+    return (
+      <span className={`px-3 py-1 rounded text-xs font-semibold border ${colors[severity]} uppercase tracking-wide`}>
+        {severity}
+      </span>
+    );
+  };
+
+  const DashboardView = () => (
+    <div className="space-y-6">
+      {/* Status Header */}
+      <div className="grid grid-cols-3 gap-6">
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Lock className="w-6 h-6 text-green-400" />
+              <h3 className="text-lg font-semibold text-slate-200">Offline Mode</h3>
+            </div>
+            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+          </div>
+          <p className="text-slate-400 text-sm">All processing local • Zero external calls</p>
+          <p className="text-slate-500 text-xs mt-2">Network isolation confirmed</p>
+        </div>
+
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Shield className="w-6 h-6 text-blue-400" />
+              <h3 className="text-lg font-semibold text-slate-200">Audit Ready</h3>
+            </div>
+            <CheckCircle className="w-6 h-6 text-green-400" />
+          </div>
+          <p className="text-slate-400 text-sm">All systems operational</p>
+          <p className="text-slate-500 text-xs mt-2">Last check: {auditData.lastAudit}</p>
+        </div>
+
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <FileCheck className="w-6 h-6 text-purple-400" />
+              <h3 className="text-lg font-semibold text-slate-200">Privacy Verified</h3>
+            </div>
+            <div className="text-2xl font-bold text-green-400">{whiteningReport.confidenceScore}%</div>
+          </div>
+          <p className="text-slate-400 text-sm">{auditData.identifiersRemoved} identifiers sanitized</p>
+        </div>
+      </div>
+
+      {/* Risk Overview */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-6 flex items-center gap-2">
+          <BarChart3 className="w-5 h-5" />
+          Risk Distribution Overview
+        </h3>
+        <div className="grid grid-cols-4 gap-6">
+          <div className="text-center">
+            <div className="text-4xl font-bold text-red-400 mb-2">{auditData.critical}</div>
+            <div className="text-sm text-slate-400 uppercase tracking-wide">Critical</div>
+            <div className="mt-2 h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-full bg-red-500" style={{width: `${(auditData.critical/auditData.totalFindings)*100}%`}}></div>
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold text-orange-400 mb-2">{auditData.high}</div>
+            <div className="text-sm text-slate-400 uppercase tracking-wide">High</div>
+            <div className="mt-2 h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-full bg-orange-500" style={{width: `${(auditData.high/auditData.totalFindings)*100}%`}}></div>
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold text-yellow-400 mb-2">{auditData.medium}</div>
+            <div className="text-sm text-slate-400 uppercase tracking-wide">Medium</div>
+            <div className="mt-2 h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-full bg-yellow-500" style={{width: `${(auditData.medium/auditData.totalFindings)*100}%`}}></div>
+            </div>
+          </div>
+          <div className="text-center">
+            <div className="text-4xl font-bold text-blue-400 mb-2">{auditData.low}</div>
+            <div className="text-sm text-slate-400 uppercase tracking-wide">Low</div>
+            <div className="mt-2 h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div className="h-full bg-blue-500" style={{width: `${(auditData.low/auditData.totalFindings)*100}%`}}></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-3 gap-6">
+        <button onClick={() => setCurrentView('ingestion')} className="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg p-6 text-left transition-colors">
+          <Database className="w-8 h-8 text-blue-400 mb-3" />
+          <h4 className="text-lg font-semibold text-slate-200 mb-2">Secure Ingestion</h4>
+          <p className="text-slate-400 text-sm">Upload and validate audit artifacts</p>
+        </button>
+        <button onClick={() => setCurrentView('analysis')} className="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg p-6 text-left transition-colors">
+          <Activity className="w-8 h-8 text-purple-400 mb-3" />
+          <h4 className="text-lg font-semibold text-slate-200 mb-2">Run Analysis</h4>
+          <p className="text-slate-400 text-sm">Execute AI-powered audit scan</p>
+        </button>
+        <button onClick={() => setCurrentView('results')} className="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg p-6 text-left transition-colors">
+          <FileText className="w-8 h-8 text-green-400 mb-3" />
+          <h4 className="text-lg font-semibold text-slate-200 mb-2">View Results</h4>
+          <p className="text-slate-400 text-sm">Review findings and generate reports</p>
+        </button>
+      </div>
+    </div>
+  );
+
+  const IngestionView = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-slate-200">Secure Data Ingestion</h2>
+        <div className="flex items-center gap-2 text-sm text-green-400">
+          <Lock className="w-4 h-4" />
+          <span>Privacy-by-Design Active</span>
+        </div>
+      </div>
+
+      {/* File Upload Zone */}
+      <div className="bg-slate-800 border-2 border-dashed border-slate-600 rounded-lg p-12 text-center">
+        <Database className="w-16 h-16 text-slate-500 mx-auto mb-4" />
+        <h3 className="text-lg font-semibold text-slate-300 mb-2">Drop Audit Files Here</h3>
+        <p className="text-slate-500 text-sm mb-6">or click to browse</p>
+        <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+          Select Files
+        </button>
+        <div className="mt-6 text-xs text-slate-500">
+          <p className="font-semibold mb-2">Supported Formats:</p>
+          <p>JSON, XML, CSV, TXT, LOG, PCAP, PDF (text-extractable), YAML</p>
+        </div>
+      </div>
+
+      {/* Privacy Guarantee */}
+      <div className="bg-slate-900 border border-green-900/50 rounded-lg p-6">
+        <div className="flex items-start gap-4">
+          <Shield className="w-8 h-8 text-green-400 flex-shrink-0" />
+          <div>
+            <h4 className="text-lg font-semibold text-slate-200 mb-2">Privacy-First Processing</h4>
+            <ul className="space-y-2 text-sm text-slate-400">
+              <li className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                No sensitive values exposed in UI or logs
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                Automatic identifier redaction during parsing
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                All processing occurs locally with zero network calls
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-green-500" />
+                Complete audit trail of data transformations
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Validation Status */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h4 className="text-lg font-semibold text-slate-200 mb-4">File Validation Status</h4>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+            <div className="flex items-center gap-3">
+              <FileCheck className="w-5 h-5 text-green-400" />
+              <span className="text-slate-300">security_logs_q4_2025.json</span>
+            </div>
+            <span className="text-green-400 text-sm font-semibold">VALIDATED</span>
+          </div>
+          <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+            <div className="flex items-center gap-3">
+              <FileCheck className="w-5 h-5 text-green-400" />
+              <span className="text-slate-300">network_traffic_analysis.pcap</span>
+            </div>
+            <span className="text-green-400 text-sm font-semibold">PARSED</span>
+          </div>
+          <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+            <div className="flex items-center gap-3">
+              <Activity className="w-5 h-5 text-yellow-400 animate-pulse" />
+              <span className="text-slate-300">config_backup_20251215.xml</span>
+            </div>
+            <span className="text-yellow-400 text-sm font-semibold">PROCESSING</span>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('whitening')} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors">
+        Proceed to Data Whitening Summary
+      </button>
+    </div>
+  );
+
+  const WhiteningView = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-slate-200">Data Whitening Summary</h2>
+        <div className="bg-green-900/30 border border-green-700 px-4 py-2 rounded-lg flex items-center gap-2">
+          <Shield className="w-5 h-5 text-green-400" />
+          <span className="text-green-400 font-semibold">Privacy Preserved</span>
+        </div>
+      </div>
+
+      {/* Confidence Badge */}
+      <div className="bg-gradient-to-r from-green-900/30 to-blue-900/30 border border-green-700 rounded-lg p-8 text-center">
+        <div className="text-6xl font-bold text-green-400 mb-2">{whiteningReport.confidenceScore}%</div>
+        <p className="text-slate-300 text-lg">Privacy Confidence Score</p>
+        <p className="text-slate-500 text-sm mt-2">No identifiable data retained in analysis corpus</p>
+      </div>
+
+      {/* Identifiers Removed */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2">
+          <XCircle className="w-6 h-6 text-red-400" />
+          Identifiers Removed
+        </h3>
+        <div className="grid grid-cols-2 gap-4">
+          {Object.entries(whiteningReport.identifiersRemoved).map(([type, count]) => (
+            <div key={type} className="flex items-center justify-between p-4 bg-slate-900 rounded">
+              <span className="text-slate-300">{type}</span>
+              <span className="text-red-400 font-bold text-xl">{count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Structures Retained */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2">
+          <CheckCircle className="w-6 h-6 text-green-400" />
+          Risk Structures Retained
+        </h3>
+        <div className="grid grid-cols-2 gap-4">
+          {Object.entries(whiteningReport.structuresRetained).map(([type, status]) => (
+            <div key={type} className="flex items-center justify-between p-4 bg-slate-900 rounded">
+              <span className="text-slate-300">{type}</span>
+              <span className="text-green-400 font-semibold">{status}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Transformation Log */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h4 className="text-lg font-semibold text-slate-200 mb-4">Transformation Audit Log</h4>
+        <div className="space-y-2 text-sm font-mono">
+          <div className="flex items-start gap-3 text-slate-400">
+            <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>2026-01-03 14:23:01 | Applied regex-based PII detection</span>
+          </div>
+          <div className="flex items-start gap-3 text-slate-400">
+            <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>2026-01-03 14:23:03 | Tokenized 234 sensitive entities</span>
+          </div>
+          <div className="flex items-start gap-3 text-slate-400">
+            <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>2026-01-03 14:23:05 | Validated structural integrity</span>
+          </div>
+          <div className="flex items-start gap-3 text-green-400">
+            <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>2026-01-03 14:23:07 | Whitening complete - corpus ready</span>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('aiconfig')} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors">
+        Configure Local AI Infrastructure
+      </button>
+    </div>
+  );
+
+  const AIConfigView = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-slate-200">Local AI Infrastructure Control</h2>
+        <div className="bg-slate-900 border border-green-700 px-4 py-2 rounded-lg flex items-center gap-2">
+          <Activity className="w-5 h-5 text-green-400" />
+          <span className="text-green-400 font-semibold">Offline Mode</span>
+        </div>
+      </div>
+
+      {/* Model Selection */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4 flex items-center gap-2">
+          <Cpu className="w-6 h-6 text-blue-400" />
+          Model Selection
+        </h3>
+        <div className="grid grid-cols-3 gap-4">
+          <div className="border-2 border-blue-600 bg-blue-900/20 rounded-lg p-4 cursor-pointer">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-slate-200">LLaMA 3.1 70B</h4>
+              <CheckCircle className="w-5 h-5 text-blue-400" />
+            </div>
+            <p className="text-xs text-slate-400 mb-3">High accuracy • Moderate speed</p>
+            <div className="text-xs text-slate-500">
+              <div className="flex justify-between mb-1">
+                <span>VRAM Required:</span>
+                <span className="text-slate-300">40GB</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Inference Speed:</span>
+                <span className="text-slate-300">~15 tok/s</span>
+              </div>
+            </div>
+          </div>
+          <div className="border border-slate-600 bg-slate-900 rounded-lg p-4 cursor-pointer hover:border-slate-500">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-slate-200">Mistral 7B</h4>
+            </div>
+            <p className="text-xs text-slate-400 mb-3">Balanced • Fast inference</p>
+            <div className="text-xs text-slate-500">
+              <div className="flex justify-between mb-1">
+                <span>VRAM Required:</span>
+                <span className="text-slate-300">16GB</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Inference Speed:</span>
+                <span className="text-slate-300">~45 tok/s</span>
+              </div>
+            </div>
+          </div>
+          <div className="border border-slate-600 bg-slate-900 rounded-lg p-4 cursor-pointer hover:border-slate-500">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-slate-200">Mixtral 8x7B</h4>
+            </div>
+            <p className="text-xs text-slate-400 mb-3">Expert-routing • Efficient</p>
+            <div className="text-xs text-slate-500">
+              <div className="flex justify-between mb-1">
+                <span>VRAM Required:</span>
+                <span className="text-slate-300">24GB</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Inference Speed:</span>
+                <span className="text-slate-300">~30 tok/s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Resource Utilization */}
+      <div className="grid grid-cols-2 gap-6">
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+          <h4 className="text-lg font-semibold text-slate-200 mb-4 flex items-center gap-2">
+            <HardDrive className="w-5 h-5 text-purple-400" />
+            GPU Utilization
+          </h4>
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">NVIDIA A100 (0)</span>
+                <span className="text-purple-400 font-bold">67%</span>
+              </div>
+              <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-purple-500" style={{width: '67%'}}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">VRAM Usage</span>
+                <span className="text-purple-400 font-bold">38.2 / 80 GB</span>
+              </div>
+              <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-purple-500" style={{width: '48%'}}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">Temperature</span>
+                <span className="text-green-400 font-bold">62°C</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+          <h4 className="text-lg font-semibold text-slate-200 mb-4 flex items-center gap-2">
+            <Server className="w-5 h-5 text-blue-400" />
+            CPU Utilization
+          </h4>
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">Overall CPU</span>
+                <span className="text-blue-400 font-bold">42%</span>
+              </div>
+              <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-500" style={{width: '42%'}}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">Memory Usage</span>
+                <span className="text-blue-400 font-bold">124 / 256 GB</span>
+              </div>
+              <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-500" style={{width: '48%'}}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-slate-400">Active Threads</span>
+                <span className="text-blue-400 font-bold">64 / 128</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Vendor Neutrality */}
+      <div className="bg-slate-900 border border-slate-700 rounded-lg p-6">
+        <h4 className="text-lg font-semibold text-slate-200 mb-4">Vendor Neutrality Assurance</h4>
+        <div className="grid grid-cols-3 gap-4 text-sm">
+          <div className="flex items-center gap-2 text-slate-400">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+            <span>Open-source models only</span>
+          </div>
+          <div className="flex items-center gap-2 text-slate-400">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+            <span>No cloud dependencies</span>
+          </div>
+          <div className="flex items-center gap-2 text-slate-400">
+            <CheckCircle className="w-4 h-4 text-green-400" />
+            <span>Full model transparency</span>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('context')} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors">
+        Configure Business Context
+      </button>
+    </div>
+  );
+
+  const ContextView = () => (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-slate-200">Business Context Configuration</h2>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6">
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-2">Industry Sector</label>
+          <select className="w-full bg-slate-900 border border-slate-600 rounded px-4 py-3 text-slate-200">
+            <option>Financial Services</option>
+            <option>Healthcare</option>
+            <option>Technology</option>
+            <option>Retail</option>
+            <option>Government</option>
+            <option>Energy</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-2">Organization Type</label>
+          <select className="w-full bg-slate-900 border border-slate-600 rounded px-4 py-3 text-slate-200">
+            <option>Public Company</option>
+            <option>Private Enterprise</option>
+            <option>Government Agency</option>
+            <option>Non-Profit</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-3">Compliance Requirements</label>
+          <div className="grid grid-cols-2 gap-3">
+            {['PCI-DSS', 'HIPAA', 'SOX', 'GDPR', 'ISO 27001', 'NIST CSF', 'SOC 2', 'CMMC'].map(compliance => (
+              <label key={compliance} className="flex items-center gap-2 p-3 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+                <input type="checkbox" className="w-4 h-4" />
+                <span className="text-slate-300 text-sm">{compliance}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-2">Critical Assets Context</label>
+          <textarea
+            className="w-full bg-slate-900 border border-slate-600 rounded px-4 py-3 text-slate-200 h-24"
+            placeholder="Describe critical systems, data types, and known sensitive areas..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
+        <div className="flex items-start gap-3">
+          <Info className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+          <div className="text-sm text-slate-300">
+            <p className="font-semibold mb-1">Context-Aware Analysis</p>
+            <p className="text-slate-400">This information shapes risk scoring, impact assessment language, and regulatory mapping in your final reports.</p>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('analysis')} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors">
+        Begin Analysis
+      </button>
+    </div>
+  );
+
+  const AnalysisView = () => (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-slate-200">AI Analysis In Progress</h2>
+
+      {/* Governance Indicators */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="bg-green-900/20 border border-green-700 rounded-lg p-4 flex items-center gap-3">
+          <CheckCircle className="w-6 h-6 text-green-400" />
+          <div>
+            <div className="text-sm font-semibold text-slate-200">Source-Bound Inference</div>
+            <div className="text-xs text-slate-400">Enabled</div>
+          </div>
+        </div>
+        <div className="bg-green-900/20 border border-green-700 rounded-lg p-4 flex items-center gap-3">
+          <CheckCircle className="w-6 h-6 text-green-400" />
+          <div>
+            <div className="text-sm font-semibold text-slate-200">No Hallucinated Findings</div>
+            <div className="text-xs text-slate-400">Verified</div>
+          </div>
+        </div>
+        <div className="bg-green-900/20 border border-green-700 rounded-lg p-4 flex items-center gap-3">
+          <Lock className="w-6 h-6 text-green-400" />
+          <div>
+            <div className="text-sm font-semibold text-slate-200">Offline Processing</div>
+            <div className="text-xs text-slate-400">Confirmed</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Progress Tracker */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-slate-200">Analysis Progress</h3>
+          <span className="text-2xl font-bold text-blue-400">73%</span>
+        </div>
+        <div className="h-4 bg-slate-700 rounded-full overflow-hidden mb-6">
+          <div className="h-full bg-blue-500 transition-all duration-500" style={{width: '73%'}}></div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 p-3 bg-slate-900 rounded">
+            <CheckCircle className="w-5 h-5 text-green-400" />
+            <span className="text-slate-300">Document parsing completed</span>
+            <span className="ml-auto text-slate-500 text-sm">12/12 files</span>
+          </div>
+          <div className="flex items-center gap-3 p-3 bg-slate-900 rounded">
+            <CheckCircle className="w-5 h-5 text-green-400" />
+            <span className="text-slate-300">Pattern recognition analysis</span>
+            <span className="ml-auto text-slate-500 text-sm">Complete</span>
+          </div>
+          <div className="flex items-center gap-3 p-3 bg-blue-900/30 rounded border border-blue-700">
+            <Activity className="w-5 h-5 text-blue-400 animate-pulse" />
+            <span className="text-slate-300">Vulnerability correlation mapping</span>
+            <span className="ml-auto text-blue-400 text-sm">In Progress</span>
+          </div>
+          <div className="flex items-center gap-3 p-3 bg-slate-900 rounded opacity-50">
+            <Clock className="w-5 h-5 text-slate-600" />
+            <span className="text-slate-400">Risk prioritization and scoring</span>
+            <span className="ml-auto text-slate-500 text-sm">Pending</span>
+          </div>
+          <div className="flex items-center gap-3 p-3 bg-slate-900 rounded opacity-50">
+            <Clock className="w-5 h-5 text-slate-600" />
+            <span className="text-slate-400">Executive summary generation</span>
+            <span className="ml-auto text-slate-500 text-sm">Pending</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Real-time Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
+          <div className="text-slate-400 text-sm mb-1">Findings Identified</div>
+          <div className="text-3xl font-bold text-slate-200">47</div>
+        </div>
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
+          <div className="text-slate-400 text-sm mb-1">Assets Analyzed</div>
+          <div className="text-3xl font-bold text-slate-200">89</div>
+        </div>
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
+          <div className="text-slate-400 text-sm mb-1">Elapsed Time</div>
+          <div className="text-3xl font-bold text-slate-200">4:32</div>
+        </div>
+        <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
+          <div className="text-slate-400 text-sm mb-1">Tokens Processed</div>
+          <div className="text-3xl font-bold text-slate-200">2.4M</div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('results')} className="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2">
+        <CheckCircle className="w-5 h-5" />
+        Analysis Complete - View Results
+      </button>
+    </div>
+  );
+
+  const ResultsView = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-slate-200">Security Audit Results</h2>
+        <div className="flex gap-3">
+          <button className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded text-sm font-semibold text-slate-200 transition-colors">
+            Executive View
+          </button>
+          <button className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm font-semibold text-white transition-colors">
+            Technical View
+          </button>
+        </div>
+      </div>
+
+      {/* Risk Prioritization Dashboard */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4">Risk Prioritization Matrix</h3>
+        <div className="grid grid-cols-4 gap-4 mb-4">
+          <div className="text-center p-4 bg-red-900/20 border border-red-700 rounded">
+            <div className="text-3xl font-bold text-red-400 mb-1">{auditData.critical}</div>
+            <div className="text-sm text-slate-300">Critical Risk</div>
+            <div className="text-xs text-slate-500 mt-1">Immediate action required</div>
+          </div>
+          <div className="text-center p-4 bg-orange-900/20 border border-orange-700 rounded">
+            <div className="text-3xl font-bold text-orange-400 mb-1">{auditData.high}</div>
+            <div className="text-sm text-slate-300">High Risk</div>
+            <div className="text-xs text-slate-500 mt-1">Remediate within 30 days</div>
+          </div>
+          <div className="text-center p-4 bg-yellow-900/20 border border-yellow-700 rounded">
+            <div className="text-3xl font-bold text-yellow-400 mb-1">{auditData.medium}</div>
+            <div className="text-sm text-slate-300">Medium Risk</div>
+            <div className="text-xs text-slate-500 mt-1">Address within quarter</div>
+          </div>
+          <div className="text-center p-4 bg-blue-900/20 border border-blue-700 rounded">
+            <div className="text-3xl font-bold text-blue-400 mb-1">{auditData.low}</div>
+            <div className="text-sm text-slate-300">Low Risk</div>
+            <div className="text-xs text-slate-500 mt-1">Routine maintenance</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Findings Table */}
+      <div className="bg-slate-800 border border-slate-700 rounded-lg overflow-hidden">
+        <div className="p-4 bg-slate-900 border-b border-slate-700">
+          <h3 className="text-lg font-semibold text-slate-200">Detailed Findings</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-slate-900">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">ID</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Severity</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Finding</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Asset</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">CVSS</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-700">
+              {findings.map((finding) => (
+                <tr key={finding.id} className="hover:bg-slate-900/50 cursor-pointer transition-colors">
+                  <td className="px-4 py-3 text-sm font-mono text-slate-400">{finding.id}</td>
+                  <td className="px-4 py-3"><SeverityBadge severity={finding.severity} /></td>
+                  <td className="px-4 py-3 text-sm text-slate-300 max-w-xs">{finding.title}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-slate-400">{finding.asset}</td>
+                  <td className="px-4 py-3">
+                    <span className={`font-bold ${finding.score >= 9 ? 'text-red-400' : finding.score >= 7 ? 'text-orange-400' : 'text-yellow-400'}`}>
+                      {finding.score}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => setSelectedFinding(finding)}
+                      className="text-blue-400 hover:text-blue-300 text-sm font-semibold flex items-center gap-1"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <button onClick={() => setCurrentView('explainability')} className="bg-slate-700 hover:bg-slate-600 px-6 py-4 rounded-lg font-semibold text-slate-200 transition-colors flex items-center justify-center gap-2">
+          <Info className="w-5 h-5" />
+          View Explainability Report
+        </button>
+        <button onClick={() => setCurrentView('export')} className="bg-green-600 hover:bg-green-700 px-6 py-4 rounded-lg font-semibold text-white transition-colors flex items-center justify-center gap-2">
+          <Download className="w-5 h-5" />
+          Generate Export Package
+        </button>
+      </div>
+    </div>
+  );
+
+  const ExplainabilityView = () => (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-slate-200">Explainability & Governance Panel</h2>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6 space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-200 mb-3">Decision Transparency</h3>
+          <div className="space-y-3">
+            <div className="bg-slate-900 p-4 rounded">
+              <div className="font-semibold text-slate-300 mb-2">Why was VULN-2026-001 rated Critical?</div>
+              <ul className="text-sm text-slate-400 space-y-1 ml-4">
+                <li>• Direct SQL injection pattern detected in authentication flow</li>
+                <li>• No parameterization or sanitization controls present</li>
+                <li>• High asset criticality (user authentication system)</li>
+                <li>• Financial Services context increases impact weighting</li>
+                <li>• PCI-DSS compliance requirement triggered severity escalation</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-slate-200 mb-3">Input Influence Analysis</h3>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+              <span className="text-slate-300">Source Evidence Weight</span>
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-32 bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-500" style={{width: '85%'}}></div>
+                </div>
+                <span className="text-blue-400 font-bold">85%</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+              <span className="text-slate-300">Business Context Impact</span>
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-32 bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-purple-500" style={{width: '65%'}}></div>
+                </div>
+                <span className="text-purple-400 font-bold">65%</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-slate-900 rounded">
+              <span className="text-slate-300">Pattern Recognition Confidence</span>
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-32 bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-green-500" style={{width: '92%'}}></div>
+                </div>
+                <span className="text-green-400 font-bold">92%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-slate-200 mb-3">Business Context Influence</h3>
+          <div className="bg-slate-900 p-4 rounded space-y-3">
+            <div className="flex items-start gap-3">
+              <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-slate-300">
+                <span className="font-semibold">Financial Services classification</span> elevated data exposure findings by +2 severity levels due to regulatory requirements
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-slate-300">
+                <span className="font-semibold">PCI-DSS compliance scope</span> triggered additional validation for payment processing systems
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-slate-300">
+                <span className="font-semibold">Public company status</span> adjusted executive language for board-level comprehension
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold text-slate-200 mb-3">Audit Trail</h3>
+          <div className="space-y-2 text-sm font-mono">
+            <div className="flex items-start gap-3 p-2 bg-slate-900 rounded text-slate-400">
+              <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>2026-01-03 14:28:15 | Analysis initiated with 12 source documents</span>
+            </div>
+            <div className="flex items-start gap-3 p-2 bg-slate-900 rounded text-slate-400">
+              <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>2026-01-03 14:28:47 | Business context applied: Financial Services, PCI-DSS</span>
+            </div>
+            <div className="flex items-start gap-3 p-2 bg-slate-900 rounded text-slate-400">
+              <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>2026-01-03 14:31:22 | 47 findings extracted with source references</span>
+            </div>
+            <div className="flex items-start gap-3 p-2 bg-slate-900 rounded text-slate-400">
+              <Clock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>2026-01-03 14:32:18 | Risk scoring completed using CVSS 3.1 framework</span>
+            </div>
+            <div className="flex items-start gap-3 p-2 bg-slate-900 rounded text-green-400">
+              <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>2026-01-03 14:33:01 | Report generation complete - full traceability verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={() => setCurrentView('export')} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors">
+        Proceed to Export
+      </button>
+    </div>
+  );
+
+  const ExportView = () => (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-slate-200">Secure Export & Audit Log</h2>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4">Report Package Contents</h3>
+        <div className="space-y-3">
+          <label className="flex items-center gap-3 p-4 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+            <input type="checkbox" defaultChecked className="w-5 h-5" />
+            <div className="flex-1">
+              <div className="font-semibold text-slate-200">Executive Summary (PDF)</div>
+              <div className="text-sm text-slate-400">Board-ready narrative with risk dashboard</div>
+            </div>
+          </label>
+          <label className="flex items-center gap-3 p-4 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+            <input type="checkbox" defaultChecked className="w-5 h-5" />
+            <div className="flex-1">
+              <div className="font-semibold text-slate-200">Technical Findings Report (PDF)</div>
+              <div className="text-sm text-slate-400">Detailed vulnerability analysis with CVSS scoring</div>
+            </div>
+          </label>
+          <label className="flex items-center gap-3 p-4 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+            <input type="checkbox" defaultChecked className="w-5 h-5" />
+            <div className="flex-1">
+              <div className="font-semibold text-slate-200">Findings Database (JSON)</div>
+              <div className="text-sm text-slate-400">Machine-readable structured data for SIEM integration</div>
+            </div>
+          </label>
+          <label className="flex items-center gap-3 p-4 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+            <input type="checkbox" defaultChecked className="w-5 h-5" />
+            <div className="flex-1">
+              <div className="font-semibold text-slate-200">Traceability Matrix (CSV)</div>
+              <div className="text-sm text-slate-400">Finding-to-source mapping for audit compliance</div>
+            </div>
+          </label>
+          <label className="flex items-center gap-3 p-4 bg-slate-900 rounded cursor-pointer hover:bg-slate-800">
+            <input type="checkbox" defaultChecked className="w-5 h-5" />
+            <div className="flex-1">
+              <div className="font-semibold text-slate-200">Immutable Audit Log</div>
+              <div className="text-sm text-slate-400">Complete analysis timeline with cryptographic verification</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-lg p-6">
+        <h3 className="text-xl font-semibold text-slate-200 mb-4">Export Security Options</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-slate-300 mb-2">Encryption Method</label>
+            <select className="w-full bg-slate-900 border border-slate-600 rounded px-4 py-3 text-slate-200">
+              <option>AES-256-GCM (Recommended)</option>
+              <option>AES-128-CBC</option>
+              <option>No Encryption (Not Recommended)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-300 mb-2">Digital Signature</label>
+            <select className="w-full bg-slate-900 border border-slate-600 rounded px-4 py-3 text-slate-200">
+              <option>RSA-4096 with SHA-256</option>
+              <option>ECDSA P-384</option>
+              <option>None</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-green-900/20 border border-green-700 rounded-lg p-6">
+        <div className="flex items-start gap-4 mb-4">
+          <CheckCircle className="w-8 h-8 text-green-400 flex-shrink-0" />
+          <div>
+            <h4 className="text-lg font-semibold text-slate-200 mb-2">Export Package Ready</h4>
+            <p className="text-slate-300 text-sm">All reports generated and verified. Package integrity confirmed.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 text-sm">
+          <div>
+            <div className="text-slate-400">Total Size</div>
+            <div className="text-slate-200 font-semibold">24.7 MB</div>
+          </div>
+          <div>
+            <div className="text-slate-400">File Count</div>
+            <div className="text-slate-200 font-semibold">5 documents</div>
+          </div>
+          <div>
+            <div className="text-slate-400">SHA-256 Hash</div>
+            <div className="text-slate-200 font-mono text-xs">a3f5...9c2e</div>
+          </div>
+        </div>
+      </div>
+
+      <button className="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2">
+        <Download className="w-5 h-5" />
+        Download Secure Export Package
+      </button>
+    </div>
+  );
+
+  // Traceability Panel (Modal)
+  const TraceabilityPanel = ({ finding, onClose }) => (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-6 z-50">
+      <div className="bg-slate-800 border border-slate-700 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-auto">
+        <div className="p-6 border-b border-slate-700 flex items-center justify-between">
+          <h3 className="text-2xl font-bold text-slate-200">Finding Traceability</h3>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-200">
+            <XCircle className="w-6 h-6" />
+          </button>
+        </div>
+        <div className="p-6 space-y-6">
+          <div>
+            <div className="flex items-center gap-3 mb-4">
+              <SeverityBadge severity={finding.severity} />
+              <span className="font-mono text-slate-400">{finding.id}</span>
+            </div>
+            <h4 className="text-xl font-semibold text-slate-200 mb-2">{finding.title}</h4>
+            <p className="text-slate-400">{finding.recommendation}</p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+            <h5 className="font-semibold text-slate-200 mb-3">Source Evidence</h5>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Source File:</span>
+                <span className="text-slate-200 font-mono">{finding.sourceFile}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Object ID:</span>
+                <span className="text-slate-200 font-mono">{finding.objectId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Evidence:</span>
+                <span className="text-slate-200 font-mono">{finding.evidence}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Category:</span>
+                <span className="text-slate-200">{finding.category}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+            <h5 className="font-semibold text-slate-200 mb-3">Risk Scoring</h5>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-slate-400">CVSS Base Score</span>
+                  <span className="text-red-400 font-bold">{finding.score}</span>
+                </div>
+                <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full bg-red-500" style={{width: `${(finding.score/10)*100}%`}}></div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <div className="text-slate-400">Exploitability</div>
+                  <div className="text-slate-200 font-semibold">High</div>
+                </div>
+                <div>
+                  <div className="text-slate-400">Impact</div>
+                  <div className="text-slate-200 font-semibold">Critical</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+            <h5 className="font-semibold text-slate-200 mb-3">Analysis Chain</h5>
+            <div className="space-y-2 text-sm font-mono text-slate-400">
+              <div className="flex items-start gap-2">
+                <span className="text-green-400">1.</span>
+                <span>Pattern matched in source document at offset 4523</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-green-400">2.</span>
+                <span>Vulnerability signature confirmed: SQL injection vector</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-green-400">3.</span>
+                <span>Asset criticality evaluated: authentication module</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-green-400">4.</span>
+                <span>Business context applied: Financial Services + PCI-DSS</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-green-400">5.</span>
+                <span>Severity escalated to CRITICAL based on compliance requirements</span>
+              </div>
+            </div>
+          </div>
+
+          <button onClick={onClose} className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors">
+            Close Traceability Panel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Header */}
+      <header className="bg-slate-900 border-b border-slate-800 px-6 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <Shield className="w-8 h-8 text-blue-400" />
+              <div>
+                <h1 className="text-xl font-bold text-slate-100">Private AI Security Auditor</h1>
+                <p className="text-sm text-slate-400">Offline Enterprise Analysis Platform</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 px-3 py-2 bg-green-900/20 border border-green-700 rounded">
+              <Lock className="w-4 h-4 text-green-400" />
+              <span className="text-sm text-green-400 font-semibold">OFFLINE</span>
+            </div>
+            <button className="p-2 hover:bg-slate-800 rounded transition-colors">
+              <Settings className="w-5 h-5 text-slate-400" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="bg-slate-900 border-b border-slate-800 px-6">
+        <div className="max-w-7xl mx-auto flex gap-1">
+          {[
+            { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+            { id: 'ingestion', label: 'Data Ingestion', icon: Database },
+            { id: 'whitening', label: 'Privacy Summary', icon: Shield },
+            { id: 'aiconfig', label: 'AI Configuration', icon: Cpu },
+            { id: 'context', label: 'Business Context', icon: FileText },
+            { id: 'analysis', label: 'Analysis', icon: Activity },
+            { id: 'results', label: 'Results', icon: TrendingUp },
+            { id: 'explainability', label: 'Explainability', icon: Eye },
+            { id: 'export', label: 'Export', icon: Download }
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setCurrentView(id)}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-colors ${
+                currentView === id
+                  ? 'bg-slate-800 text-blue-400 border-b-2 border-blue-400'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        {currentView === 'dashboard' && <DashboardView />}
+        {currentView === 'ingestion' && <IngestionView />}
+        {currentView === 'whitening' && <WhiteningView />}
+        {currentView === 'aiconfig' && <AIConfigView />}
+        {currentView === 'context' && <ContextView />}
+        {currentView === 'analysis' && <AnalysisView />}
+        {currentView === 'results' && <ResultsView />}
+        {currentView === 'explainability' && <ExplainabilityView />}
+        {currentView === 'export' && <ExportView />}
+      </main>
+
+      {/* Traceability Modal */}
+      {selectedFinding && (
+        <TraceabilityPanel finding={selectedFinding} onClose={() => setSelectedFinding(null)} />
+      )}
+
+      {/* Footer */}
+      <footer className="bg-slate-900 border-t border-slate-800 px-6 py-4 mt-12">
+        <div className="max-w-7xl mx-auto flex items-center justify-between text-sm text-slate-500">
+          <div>© 2026 Private AI Security Auditor | All Rights Reserved</div>
+          <div className="flex items-center gap-4">
+            <span>Version 3.2.1</span>
+            <span>•</span>
+            <span>Last Audit: {auditData.lastAudit}</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default SecurityAuditUI;
+
+
+
+
+https://claude.ai/public/artifacts/22cde4ec-31f2-4057-81a5-9a21a9626697
